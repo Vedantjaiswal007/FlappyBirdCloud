@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flappy Arcade — Retro Edition</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23181c31'/%3E%3Crect x='3' y='5' width='9' height='7' fill='%23f7d51d'/%3E%3Crect x='11' y='7' width='3' height='2' fill='%23fb5607'/%3E%3Crect x='9' y='6' width='2' height='2' fill='%23111111'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="arcade-shell">
+    <!-- Top Arcade Marquee Bar -->
+    <header class="arcade-header">
+      <div class="brand-block">
+        <span class="arcade-chip" aria-hidden="true">1P</span>
+        <div>
+          <h1 class="game-title">FLAPPY ARCADE</h1>
+          <p class="game-subtitle">RETRO EDITION • HTML5 CANVAS</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="pilot-pill" title="Current player callsign">
+          <span class="pilot-label">PILOT</span>
+          <span id="headerNickname" class="pilot-name">---</span>
+          <button id="changeNicknameBtn" class="btn btn-mini" type="button" title="Switch or edit nickname">
+            EDIT
+          </button>
+        </div>
+
+        <button id="muteBtn" class="btn btn-icon" type="button" aria-pressed="false" title="Toggle sound (M)">
+          <span id="muteIcon" aria-hidden="true">🔊</span>
+          <span id="muteText">SFX ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Arcade Layout: Game Cabinet + Local Leaderboard -->
+    <main class="arcade-main">
+      <!-- Game Viewport -->
+      <section class="cabinet-section" aria-label="Game Screen">
+        <div class="crt-bezel">
+          <div class="canvas-stage">
+            <canvas id="gameCanvas" width="420" height="600" aria-label="Flappy Arcade Game Canvas"></canvas>
+
+            <!-- Nickname Entry Overlay -->
+            <div id="nicknameOverlay" class="overlay overlay-visible" role="dialog" aria-modal="true" aria-labelledby="nicknameHeading">
+              <div class="retro-card">
+                <div class="card-badge">INSERT COIN • STEP 1</div>
+                <h2 id="nicknameHeading" class="card-title">ENTER CALLSIGN</h2>
+                <p class="card-copy">
+                  Your nickname &amp; personal best are saved locally in this browser.
+                </p>
+
+                <form id="nicknameForm" class="nickname-form" novalidate>
+                  <label class="sr-only" for="nicknameInput">Player Nickname</label>
+                  <input
+                    id="nicknameInput"
+                    class="retro-input"
+                    type="text"
+                    maxlength="12"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="E.G. ACE_99"
+                    required
+                  />
+                  <p id="nicknameError" class="form-error" role="alert" aria-live="polite"></p>
+                  <button id="saveNicknameBtn" class="btn btn-primary btn-block" type="submit">
+                    READY TO FLY
+                  </button>
+                </form>
+
+                <div class="controls-legend">
+                  <span><kbd>SPACE</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> Flap</span>
+                  <span><kbd>CLICK</kbd> / <kbd>TAP</kbd> Flap</span>
+                  <span><kbd>M</kbd> Mute</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Start Screen Overlay -->
+            <div id="startOverlay" class="overlay" role="dialog" aria-labelledby="startHeading">
+              <div class="retro-card start-card">
+                <div class="card-badge">LOCAL ARCADE MODE</div>
+                <h2 id="startHeading" class="card-title">GET READY!</h2>
+
+                <div class="stats-strip">
+                  <div class="stat-box">
+                    <span class="stat-label">PILOT</span>
+                    <span id="startPilotName" class="stat-value">---</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">PERSONAL BEST</span>
+                    <span id="startBestScore" class="stat-value highlight">0</span>
+                  </div>
+                </div>
+
+                <p class="tap-prompt">PRESS <kbd>SPACE</kbd> OR CLICK / TAP TO FLAP</p>
+
+                <div class="button-row">
+                  <button id="startPlayBtn" class="btn btn-primary" type="button">
+                    START FLIGHT
+                  </button>
+                  <button id="startEditNickBtn" class="btn btn-secondary" type="button">
+                    CHANGE PILOT
+                  </button>
+                </div>
+
+                <div class="controls-legend">
+                  <span><kbd>SPACE</kbd> / <kbd>↑</kbd> / <kbd>W</kbd></span>
+                  <span>Mouse / Touch</span>
+                  <span>Speed rises with score!</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div id="gameOverOverlay" class="overlay" role="dialog" aria-labelledby="gameOverHeading">
+              <div class="retro-card gameover-card">
+                <div class="card-badge danger">FLIGHT ENDED</div>
+                <h2 id="gameOverHeading" class="card-title gameover-title">GAME OVER</h2>
+
+                <div id="newBestBanner" class="new-best-banner hidden">
+                  ★ NEW PERSONAL BEST! ★
+                </div>
+
+                <div class="scoreboard-panel">
+                  <div class="medal-slot">
+                    <span class="stat-label">MEDAL</span>
+                    <div id="medalBadge" class="medal-coin medal-none" aria-label="No medal">
+                      <span id="medalGlyph">--</span>
+                    </div>
+                    <span id="medalName" class="medal-name">NO MEDAL</span>
+                  </div>
+
+                  <div class="score-column">
+                    <div class="score-row">
+                      <span class="stat-label">SCORE</span>
+                      <span id="finalScore" class="score-big">0</span>
+                    </div>
+                    <div class="score-row">
+                      <span class="stat-label">PERSONAL BEST</span>
+                      <span id="finalBest" class="score-big highlight">0</span>
+                    </div>
+                    <div class="score-row">
+                      <span class="stat-label">DIFFICULTY</span>
+                      <span id="finalLevel" class="level-tag">LVL 1</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p id="milestoneHint" class="milestone-hint"></p>
+
+                <div class="button-row">
+                  <button id="restartBtn" class="btn btn-primary" type="button">
+                    PLAY AGAIN
+                  </button>
+                  <button id="gameOverNickBtn" class="btn btn-secondary" type="button">
+                    SWITCH PILOT
+                  </button>
+                </div>
+                <p class="restart-tip">Tip: Press <kbd>SPACE</kbd> or <kbd>ENTER</kbd> to fly again</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="crt-footer-strip">
+            <span>SCORE: <strong id="hudScoreText">0</strong></span>
+            <span>BEST: <strong id="hudBestText">0</strong></span>
+            <span>TIER: <strong id="hudLevelText">LVL 1</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sidebar: LOCAL Leaderboard & Medal Milestones -->
+      <aside class="sidebar-section" aria-label="Local Leaderboard and Milestones">
+        <div class="panel-box">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">LEADERBOARD</h2>
+              <p class="panel-subtitle">Stored in browser localStorage</p>
+            </div>
+            <span class="local-badge" title="Scores are stored locally on this device only">
+              LOCAL ONLY
+            </span>
+          </div>
+
+          <ol id="leaderboardList" class="leaderboard-list" aria-live="polite">
+            <!-- Populated by game.js -->
+          </ol>
+
+          <div id="leaderboardEmpty" class="leaderboard-empty">
+            No local flights recorded yet. Complete a run to claim #1!
+          </div>
+
+          <div class="panel-footer">
+            <span class="sync-note">Offline local mode • Cloud sync ready</span>
+            <button id="clearScoresBtn" class="btn btn-danger-ghost" type="button">
+              CLEAR LOCAL
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-box milestones-box">
+          <div class="panel-header compact">
+            <h2 class="panel-title">MEDAL MILESTONES</h2>
+            <span class="panel-subtitle">Arcade Ranks</span>
+          </div>
+          <ul class="milestone-list">
+            <li class="milestone-item" data-tier="bronze">
+              <span class="mini-medal medal-bronze">B</span>
+              <span class="milestone-label">Bronze Wing</span>
+              <span class="milestone-req">10+ pts</span>
+            </li>
+            <li class="milestone-item" data-tier="silver">
+              <span class="mini-medal medal-silver">S</span>
+              <span class="milestone-label">Silver Ace</span>
+              <span class="milestone-req">20+ pts</span>
+            </li>
+            <li class="milestone-item" data-tier="gold">
+              <span class="mini-medal medal-gold">G</span>
+              <span class="milestone-label">Gold Legend</span>
+              <span class="milestone-req">35+ pts</span>
+            </li>
+            <li class="milestone-item" data-tier="platinum">
+              <span class="mini-medal medal-platinum">P</span>
+              <span class="milestone-label">Platinum Pixel</span>
+              <span class="milestone-req">50+ pts</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
